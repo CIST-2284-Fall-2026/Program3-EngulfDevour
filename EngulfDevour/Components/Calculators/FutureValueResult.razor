@@ -1,0 +1,24 @@
+@using System.Globalization
+
+<div class="results" aria-live="polite">
+    @if (Amount is decimal amount)
+    {
+        <p class="result-amount">@Currency(amount)</p>
+        <dl>
+            <div><dt>Starting principal</dt><dd>@Currency(Principal)</dd></div>
+            <div><dt>Interest earned</dt><dd>@Currency(amount - Principal)</dd></div>
+        </dl>
+    }
+    else
+    {
+        <p class="result-empty">Enter the account details and select Calculate to see the projected balance.</p>
+    }
+</div>
+
+@code {
+    [Parameter] public decimal? Amount { get; set; }
+    [Parameter] public decimal Principal { get; set; }
+
+    private static string Currency(decimal amount) =>
+        amount.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+}

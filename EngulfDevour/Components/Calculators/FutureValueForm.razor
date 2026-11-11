@@ -1,0 +1,34 @@
+@using EngulfDevour.Models
+
+<EditForm Model="Input" OnValidSubmit="Calculate" OnInvalidSubmit="ClearResult" FormName="future-value">
+    <DataAnnotationsValidator />
+    <div class="fields">
+        <div>
+            <label for="principal">Principal</label>
+            <InputNumber id="principal" step="0.01" @bind-Value="Input.Principal" />
+            <ValidationMessage For="() => Input.Principal" />
+        </div>
+        <div>
+            <label for="rate">Annual interest rate (%)</label>
+            <InputNumber id="rate" step="any" @bind-Value="Input.AnnualRatePercent" />
+            <ValidationMessage For="() => Input.AnnualRatePercent" />
+        </div>
+        <div>
+            <label for="years">Years</label>
+            <InputNumber id="years" @bind-Value="Input.Years" />
+            <ValidationMessage For="() => Input.Years" />
+        </div>
+        <div>
+            <label for="compounds">Compounds per year</label>
+            <InputNumber id="compounds" @bind-Value="Input.CompoundsPerYear" />
+            <ValidationMessage For="() => Input.CompoundsPerYear" />
+        </div>
+    </div>
+    <button class="calculate" type="submit">Calculate future value</button>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public FutureValueInput Input { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback Calculate { get; set; }
+    [Parameter, EditorRequired] public EventCallback ClearResult { get; set; }
+}

@@ -1,9 +1,24 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-@Body
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+    <div class="shell header-inner">
+        <div class="wordmark">
+            <span>Engulf &amp; Devour</span>
+            <span>Accounting Toolkit</span>
+        </div>
+        <nav aria-label="Main navigation">
+            <NavLink href="future-value">Future Value</NavLink>
+        </nav>
+    </div>
+</header>
+
+<main id="main-content" class="shell">
+    @Body
+</main>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <button class="dismiss" type="button" aria-label="Dismiss error">×</button>
 </div>

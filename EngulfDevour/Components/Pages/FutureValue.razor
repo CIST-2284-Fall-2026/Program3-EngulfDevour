@@ -1,0 +1,56 @@
+@page "/"
+@page "/future-value"
+@using Common
+@using EngulfDevour.Models
+@using EngulfDevour.Components.Calculators
+
+<PageTitle>Future Value Calculator | Engulf &amp; Devour</PageTitle>
+
+<header class="page-intro">
+    <h1>Future value calculator</h1>
+    <p>Estimate what an account balance could grow to with compound interest.</p>
+</header>
+
+<div class="calculator-grid">
+    <section class="card" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading">Account details</h2>
+        <FutureValueForm Input="input" Calculate="Calculate" ClearResult="ClearResult" />
+        @if (calculationError is not null)
+        {
+            <p class="validation-message" role="alert">@calculationError</p>
+        }
+    </section>
+    <section class="card result-card" aria-labelledby="results-heading">
+        <h2 id="results-heading">Projected balance</h2>
+        <FutureValueResult Amount="amount" Principal="startingPrincipal" />
+    </section>
+</div>
+
+@code {
+    private readonly FutureValueInput input = new();
+    private decimal? amount;
+    private decimal startingPrincipal;
+    private string? calculationError;
+
+    private void Calculate()
+    {
+        ClearResult();
+
+        try
+        {
+            amount = FutureValueCalculator.Calculate(
+                input.Principal, input.AnnualRatePercent, input.Years, input.CompoundsPerYear);
+            startingPrincipal = input.Principal;
+        }
+        catch (OverflowException)
+        {
+            calculationError = "The projected balance is too large to calculate. Try a smaller rate or shorter term.";
+        }
+    }
+
+    private void ClearResult()
+    {
+        amount = null;
+        calculationError = null;
+    }
+}
