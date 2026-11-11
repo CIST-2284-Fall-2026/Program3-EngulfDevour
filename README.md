@@ -45,4 +45,4 @@ The separate MSTest project covers annual compounding, monthly compounding, zero
 
 ## AI usage disclosure
 
-I used OpenAI Codex to draft the app and tests and verify that the solution builds and the tests pass.
+I used ChatGPT and OpenAI Codex to help draft the app and tests, double-check the code, and check for build and test errors.
