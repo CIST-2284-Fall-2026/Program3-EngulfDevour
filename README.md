@@ -1,48 +1,49 @@
 # Engulf & Devour Accounting Toolkit
 
-Program 2 for .NET II/C#. The toolkit gives customer service staff a browser-based calculator for estimating an account's future value with compound interest. It runs as an interactive Blazor Server app on .NET 10.
+Program 3 extends the Program 2 Future Value Calculator with a Reserve Study Inventory and a Balance Sheet Builder. The toolkit runs as an interactive Blazor Server application on .NET 10. It keeps data in memory.
 
 ## Run locally
 
-Install the .NET 10 SDK, then run from the solution directory:
+Install the .NET 10 SDK and run from the solution folder:
 
 ```sh
 dotnet run --project EngulfDevour
 ```
 
-Open the localhost URL printed in the terminal. In Visual Studio, open `EngulfDevour.sln`, select `EngulfDevour` as the startup project, and run it.
+Open the localhost URL printed in the terminal. In Visual Studio, open `EngulfDevour.sln` and run the `EngulfDevour` startup project.
 
 ## Page map
 
 | Route | Purpose |
 | --- | --- |
-| `/future-value` | Enter principal, annual interest rate as a percentage, years, and compounds per year. Calculate the projected balance and interest earned. |
-| `/` | Opens the Future Value Calculator. |
+| `/` or `/future-value` | Calculate compound interest and projected account balance. |
+| `/reserve-study` | Edit the component inventory, project 30 years of expenditures, calculate a monthly HOA fee per unit, and import or export inventory CSV. |
+| `/balance-sheet` | Edit assets and liabilities, see totals and equity, export a Word balance sheet, and display the filename and upload time for a selected Word document. |
 
-The shared header links to `/future-value`.
+## Components and state
 
-## Components and calculation
+- **MainLayout** provides shared navigation to all three tools.
+- **FutureValue** owns its input and result. **FutureValueForm** receives the input model and raises a submit callback. **FutureValueResult** displays the result.
+- **ReserveStudy** owns the component inventory, unit count, and projection. It passes the inventory to **ReserveInventoryEditor**, which raises add, remove, and change callbacks. **ReserveExpenditureChart** receives the 30 annual amounts and displays the bars and exact amounts.
+- **BalanceSheet** owns the assets, liabilities, totals, and selected document metadata. It passes each list to a **BalanceLineEditor** and recalculates on add, remove, or change callbacks.
+- **Common** holds calculation, CSV, and Word export code. The helpers receive data as arguments. Feature state belongs to each page instance and resets when that page is recreated or the app restarts.
 
-- **MainLayout** supplies the shared header, navigation, and main content area.
-- **FutureValue** is the routed parent. It owns the input model, calculation result, and calculation error state.
-- **FutureValueForm** receives the input model, binds it to an `EditForm`, and shows field-level validation messages. It raises an `EventCallback` on valid submission and a separate callback on invalid submission.
-- **FutureValueResult** receives the calculated amount and starting principal as parameters. It displays the projected balance and interest earned.
-- **FutureValueCalculator** is the calculation class in `Common`. It converts the entered percentage to a decimal rate, applies compound interest, and returns a decimal amount.
+## File formats
 
-## State flow
+The reserve inventory CSV uses the headers `Component Name`, `Useful Life`, and `Replacement Cost`. Column order is flexible. Use whole years of at least 1 and nonnegative costs with a period as the decimal separator. Import replaces the inventory after all rows validate. The CSV size limit is 256 KB.
 
-`FutureValue` passes its input model to `FutureValueForm`. The form binds edits to that model and signals submission through a callback. The parent calculates the amount and passes a snapshot of the result and principal to `FutureValueResult`. Invalid submissions clear the previous result. State lives in the interactive server component's memory and resets when the app restarts.
+Exports are built in memory and sent to the browser as downloads. Selecting a `.docx` records its filename and upload time in UTC without reading or storing the document contents.
 
-The calculator accepts nonnegative principal, rate, and years, and requires at least one compounding period per year. The page reports results beyond decimal's numeric range as a calculation error.
-
-## Tests
+## Testing
 
 ```sh
 dotnet test EngulfDevour.sln
 ```
 
-The separate MSTest project covers annual compounding, monthly compounding, zero years, and rejection of zero compounds per year. The monthly case compares the result rounded to cents.
+The MSTest project includes four future-value tests covering annual and monthly compounding, zero years, and invalid compounding frequency. Three reserve tests cover replacement scheduling, overlapping replacements and the 30-year cutoff, and the monthly fee calculation.
+
+Local checks also covered all three routes, a CSV round trip with quoted fields, reordered columns, five invalid CSV inputs, balance totals, and the exported Word title, date, tables, totals, and equity.
 
 ## AI usage disclosure
 
-I used ChatGPT and OpenAI Codex to help draft the app and tests, double-check the code, and check for build and test errors.
+I used ChatGPT and OpenAI Codex to help draft the new pages, calculation and file features, and tests, and to double-check the build, calculations, and generated files.

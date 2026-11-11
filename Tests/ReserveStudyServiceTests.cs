@@ -12,7 +12,7 @@ public sealed class ReserveStudyServiceTests
         var result = ReserveStudyService.Calculate(
             [new ReserveComponent { Name = "Roof", UsefulLife = 10, ReplacementCost = 900m }], 1);
 
-        Assert.AreEqual(30, result.AnnualExpenditures.Count);
+        Assert.HasCount(30, result.AnnualExpenditures);
         var replacementYears = Enumerable.Range(1, 30)
             .Where(year => result.AnnualExpenditures[year - 1] != 0).ToArray();
         CollectionAssert.AreEqual(new[] { 10, 20, 30 }, replacementYears);

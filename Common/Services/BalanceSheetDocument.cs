@@ -38,8 +38,8 @@ public static class BalanceSheetDocument
                 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                   <w:style w:type="paragraph" w:styleId="Title">
                     <w:name w:val="Title"/>
-                    <w:pPr><w:spacing w:after="200"/><w:keepNext/></w:pPr>
-                    <w:rPr><w:b/><w:sz w:val="44"/><w:color w:val="000000"/></w:rPr>
+                    <w:pPr><w:keepNext/><w:spacing w:after="200"/></w:pPr>
+                    <w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="44"/></w:rPr>
                   </w:style>
                   <w:style w:type="paragraph" w:styleId="Heading1">
                     <w:name w:val="heading 1"/>
@@ -63,7 +63,9 @@ public static class BalanceSheetDocument
                             new XElement(Word + "pgSz", new XAttribute(Word + "w", 12240), new XAttribute(Word + "h", 15840)),
                             new XElement(Word + "pgMar",
                                 new XAttribute(Word + "top", 1440), new XAttribute(Word + "right", 1440),
-                                new XAttribute(Word + "bottom", 1440), new XAttribute(Word + "left", 1440)))))));
+                                new XAttribute(Word + "bottom", 1440), new XAttribute(Word + "left", 1440),
+                                new XAttribute(Word + "header", 720), new XAttribute(Word + "footer", 720),
+                                new XAttribute(Word + "gutter", 0)))))));
         }
 
         return buffer.ToArray();
