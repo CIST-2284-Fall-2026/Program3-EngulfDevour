@@ -45,4 +45,4 @@ The separate MSTest project covers annual compounding, monthly compounding, zero
 
 ## AI usage disclosure
 
-OpenAI Codex generated the initial project code, tests, and README from the assignment requirements. The generated output was checked by building the solution, running the four calculator tests, and checking the rendered calculator route on a local server. The principal input was adjusted to accept decimal values, and the app was configured to keep its data-protection keys in memory. These checks were performed with Codex.
+I used OpenAI Codex to draft the app and tests and verify that the solution builds and the tests pass.
