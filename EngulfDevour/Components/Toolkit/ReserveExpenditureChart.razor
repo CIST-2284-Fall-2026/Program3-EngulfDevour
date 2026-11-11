@@ -1,0 +1,40 @@
+@using System.Globalization
+
+<div class="chart-scroll" tabindex="0" aria-label="Annual expenditure chart">
+    <ol class="reserve-chart" aria-label="Years 1 through 30">
+        @for (var i = 0; i < Amounts.Count; i++)
+        {
+            var label = $"Year {i + 1}: {Amounts[i]:C2}";
+            <li title="@label" aria-label="@label">
+                <div class="chart-track"><div class="chart-bar" style="@BarHeight(Amounts[i])"></div></div>
+                <span aria-hidden="true">@(i + 1)</span>
+            </li>
+        }
+    </ol>
+</div>
+
+<details class="annual-values">
+    <summary>View exact annual amounts</summary>
+    <table class="amount-table">
+        <thead><tr><th scope="col">Year</th><th scope="col">Expenditures</th></tr></thead>
+        <tbody>
+            @for (var i = 0; i < Amounts.Count; i++)
+            {
+                <tr><th scope="row">@(i + 1)</th><td>@Amounts[i].ToString("C2")</td></tr>
+            }
+        </tbody>
+    </table>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<decimal> Amounts { get; set; } = [];
+    private decimal peak;
+
+    protected override void OnParametersSet() => peak = Amounts.Count == 0 ? 0 : Amounts.Max();
+
+    private string BarHeight(decimal amount)
+    {
+        var percent = peak == 0 ? 0 : amount / peak * 100;
+        return $"height: {percent.ToString("0.###", CultureInfo.InvariantCulture)}%";
+    }
+}

@@ -1,0 +1,137 @@
+@page "/balance-sheet"
+@using Common.Models
+@using Common.Services
+@using EngulfDevour.Components.Toolkit
+@using EngulfDevour.Services
+@inject IJSRuntime JS
+
+<PageTitle>Balance Sheet Builder | Engulf &amp; Devour</PageTitle>
+
+<header class="page-intro">
+    <h1>Balance sheet builder</h1>
+    <p>Enter assets and liabilities to calculate equity and export a Word balance sheet.</p>
+</header>
+
+<div class="calculator-grid balance-grid">
+    <section class="card" aria-labelledby="assets-title">
+        <h2 id="assets-title">Assets</h2>
+        <BalanceLineEditor Items="assets" ItemLabel="Asset" AddItem="AddAsset"
+                           RemoveItem="RemoveAsset" Changed="RefreshTotals" />
+    </section>
+    <section class="card" aria-labelledby="liabilities-title">
+        <h2 id="liabilities-title">Liabilities</h2>
+        <BalanceLineEditor Items="liabilities" ItemLabel="Liability" AddItem="AddLiability"
+                           RemoveItem="RemoveLiability" Changed="RefreshTotals" />
+    </section>
+</div>
+
+<section class="card toolkit-card result-card" aria-labelledby="totals-title">
+    <h2 id="totals-title">Balance sheet totals</h2>
+    @if (totals is not null)
+    {
+        <dl class="metrics">
+            <div><dt>Total assets</dt><dd>@totals.Assets.ToString("C2")</dd></div>
+            <div><dt>Total liabilities</dt><dd>@totals.Liabilities.ToString("C2")</dd></div>
+            <div><dt>Equity</dt><dd>@totals.Equity.ToString("C2")</dd></div>
+        </dl>
+    }
+    else
+    {
+        <p role="alert" class="validation-message">The totals are too large. Check the line amounts.</p>
+    }
+    <button type="button" class="button button-primary" @onclick="ExportWord" disabled="@(totals is null)">
+        Download Word document
+    </button>
+    @if (exportError is not null)
+    {
+        <p class="validation-message" role="alert">@exportError</p>
+    }
+</section>
+
+<section class="card toolkit-card" aria-labelledby="upload-title">
+    <h2 id="upload-title">Document upload</h2>
+    <label class="upload-field">
+        <span>Select a Word document (.docx)</span>
+        <InputFile OnChange="RememberUpload" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+    </label>
+    @if (uploadError is not null)
+    {
+        <p class="validation-message" role="alert">@uploadError</p>
+    }
+    @if (uploadedDocument is not null)
+    {
+        <dl class="upload-details">
+            <dt>Filename</dt><dd>@uploadedDocument.Name</dd>
+            <dt>Uploaded (UTC)</dt><dd>@uploadedDocument.At.ToString("u")</dd>
+        </dl>
+    }
+</section>
+
+@code {
+    private readonly List<BalanceLine> assets = [new()];
+    private readonly List<BalanceLine> liabilities = [new()];
+    private BalanceTotals? totals = new(0, 0, 0);
+    private UploadedDocument? uploadedDocument;
+    private string? uploadError;
+    private string? exportError;
+
+    private void AddAsset() => AddLine(assets);
+    private void AddLiability() => AddLine(liabilities);
+    private void RemoveAsset(BalanceLine line) => RemoveLine(assets, line);
+    private void RemoveLiability(BalanceLine line) => RemoveLine(liabilities, line);
+
+    private void AddLine(List<BalanceLine> lines)
+    {
+        lines.Add(new BalanceLine());
+        RefreshTotals();
+    }
+
+    private void RemoveLine(List<BalanceLine> lines, BalanceLine line)
+    {
+        lines.Remove(line);
+        RefreshTotals();
+    }
+
+    private void RefreshTotals()
+    {
+        exportError = null;
+        try
+        {
+            totals = BalanceSheetService.Calculate(assets, liabilities);
+        }
+        catch (OverflowException)
+        {
+            totals = null;
+        }
+    }
+
+    private void RememberUpload(InputFileChangeEventArgs e)
+    {
+        if (!string.Equals(Path.GetExtension(e.File.Name), ".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            uploadError = "Choose a Word document with the .docx extension.";
+            return;
+        }
+
+        uploadError = null;
+        uploadedDocument = new UploadedDocument(e.File.Name, DateTimeOffset.UtcNow);
+    }
+
+    private async Task ExportWord()
+    {
+        exportError = null;
+        if (assets.Concat(liabilities).Any(line => string.IsNullOrWhiteSpace(line.Name) && line.Amount != 0))
+        {
+            exportError = "Enter a name for each line that has an amount.";
+            return;
+        }
+
+        var includedAssets = assets.Where(line => !string.IsNullOrWhiteSpace(line.Name)).ToArray();
+        var includedLiabilities = liabilities.Where(line => !string.IsNullOrWhiteSpace(line.Name)).ToArray();
+        var bytes = BalanceSheetDocument.Export(includedAssets, includedLiabilities, DateOnly.FromDateTime(DateTime.Today));
+        await BrowserDownload.SaveAsync(JS, "balance-sheet.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes);
+    }
+
+    private sealed record UploadedDocument(string Name, DateTimeOffset At);
+}

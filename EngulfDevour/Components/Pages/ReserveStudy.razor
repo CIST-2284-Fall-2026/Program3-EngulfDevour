@@ -1,0 +1,166 @@
+@page "/reserve-study"
+@using Common.Models
+@using Common.Services
+@using EngulfDevour.Components.Toolkit
+@using EngulfDevour.Services
+@inject IJSRuntime JS
+
+<PageTitle>Reserve Study Inventory | Engulf &amp; Devour</PageTitle>
+
+<header class="page-intro">
+    <h1>Reserve study inventory</h1>
+    <p>Project replacement expenses over 30 years and estimate a monthly HOA fee per unit.</p>
+</header>
+
+<section class="card toolkit-card" aria-labelledby="inventory-title">
+    <h2 id="inventory-title">Component inventory</h2>
+    <form @onsubmit="Calculate" @onsubmit:preventDefault>
+        <label class="units-field">
+            <span>Number of units or residents</span>
+            <InputNumber required min="1" step="1" @bind-Value="units" @bind-Value:after="ClearProjection" />
+        </label>
+        <ReserveInventoryEditor Items="inventory" AddItem="AddComponent"
+                                RemoveItem="RemoveComponent" Changed="ClearProjection" />
+        <div class="toolbar">
+            <button type="submit" class="button button-primary">Calculate projection</button>
+        </div>
+    </form>
+    @if (calculationError is not null)
+    {
+        <p class="validation-message" role="alert">@calculationError</p>
+    }
+
+    <div class="file-actions">
+        <label>
+            <span>Import inventory CSV</span>
+            <InputFile OnChange="ImportCsv" accept=".csv,text/csv" />
+        </label>
+        <button type="button" class="button button-secondary" @onclick="ExportCsv">Download CSV</button>
+    </div>
+    @if (fileMessage is not null)
+    {
+        <p class="@(fileError ? "validation-message" : "muted")" role="status">@fileMessage</p>
+    }
+</section>
+
+@if (projection is not null)
+{
+    <section class="card toolkit-card result-card" aria-labelledby="projection-title">
+        <h2 id="projection-title">30-year projection</h2>
+        <dl class="metrics">
+            <div><dt>Total projected expenditures</dt><dd>@projection.Total.ToString("C2")</dd></div>
+            <div><dt>Recommended monthly fee per unit</dt><dd>@projection.MonthlyFeePerUnit.ToString("C2")</dd></div>
+        </dl>
+        <h3>Annual projected expenditures</h3>
+        <ReserveExpenditureChart Amounts="projection.AnnualExpenditures" />
+    </section>
+}
+
+@code {
+    private List<ReserveComponent> inventory = [];
+    private int units = 1;
+    private ReserveProjection? projection;
+    private string? calculationError;
+    private string? fileMessage;
+    private bool fileError;
+
+    private void AddComponent()
+    {
+        inventory.Add(new ReserveComponent());
+        ClearProjection();
+    }
+
+    private void RemoveComponent(ReserveComponent component)
+    {
+        inventory.Remove(component);
+        ClearProjection();
+    }
+
+    private void ClearProjection()
+    {
+        projection = null;
+        calculationError = null;
+    }
+
+    private void Calculate()
+    {
+        ClearProjection();
+        if (!ValidateInventory(out calculationError))
+        {
+            return;
+        }
+
+        try
+        {
+            projection = ReserveStudyService.Calculate(inventory, units);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            calculationError = "Enter at least one unit or resident.";
+        }
+        catch (OverflowException)
+        {
+            calculationError = "The projection is too large. Check the replacement costs.";
+        }
+    }
+
+    private bool ValidateInventory(out string? error)
+    {
+        for (var i = 0; i < inventory.Count; i++)
+        {
+            var component = inventory[i];
+            if (string.IsNullOrWhiteSpace(component.Name) || component.UsefulLife < 1 || component.ReplacementCost < 0)
+            {
+                error = $"Component {i + 1} needs a name, a useful life of at least one year, and a nonnegative cost.";
+                return false;
+            }
+        }
+
+        error = null;
+        return true;
+    }
+
+    private async Task ImportCsv(InputFileChangeEventArgs e)
+    {
+        const int maxBytes = 256 * 1024;
+        fileError = true;
+        if (!string.Equals(Path.GetExtension(e.File.Name), ".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            fileMessage = "Choose a .csv inventory file.";
+            return;
+        }
+        if (e.File.Size > maxBytes)
+        {
+            fileMessage = "Choose a CSV file that is 256 KB or smaller.";
+            return;
+        }
+
+        try
+        {
+            await using var stream = e.File.OpenReadStream(maxBytes);
+            using var reader = new StreamReader(stream);
+            var imported = ReserveInventoryCsv.Import(await reader.ReadToEndAsync());
+            inventory = imported;
+            ClearProjection();
+            fileError = false;
+            fileMessage = $"Imported {inventory.Count} component rows.";
+        }
+        catch (FormatException error)
+        {
+            fileMessage = error.Message;
+        }
+        catch (IOException)
+        {
+            fileMessage = "The CSV could not be read. Choose the file again.";
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        fileError = !ValidateInventory(out fileMessage);
+        if (!fileError)
+        {
+            await BrowserDownload.SaveAsync(JS, "reserve-inventory.csv", "text/csv", ReserveInventoryCsv.Export(inventory));
+        }
+    }
+}
