@@ -5,7 +5,7 @@
     <div class="fields">
         <div>
             <label for="principal">Principal</label>
-            <InputNumber id="principal" step="0.01" @bind-Value="Input.Principal" />
+            <InputNumber id="principal" step="any" @bind-Value="Input.Principal" />
             <ValidationMessage For="() => Input.Principal" />
         </div>
         <div>
