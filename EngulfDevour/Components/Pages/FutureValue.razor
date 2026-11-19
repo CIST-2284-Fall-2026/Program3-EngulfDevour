@@ -14,7 +14,7 @@
 <div class="calculator-grid">
     <section class="card" aria-labelledby="inputs-heading">
         <h2 id="inputs-heading">Account details</h2>
-        <FutureValueForm Input="input" Calculate="Calculate" ClearResult="ClearResult" />
+        <FutureValueInputs Input="input" Calculate="Calculate" ClearResult="ClearResult" />
         @if (calculationError is not null)
         {
             <p class="validation-message" role="alert">@calculationError</p>
@@ -22,7 +22,7 @@
     </section>
     <section class="card result-card" aria-labelledby="results-heading">
         <h2 id="results-heading">Projected balance</h2>
-        <FutureValueResult Amount="amount" Principal="startingPrincipal" />
+        <FutureValueResults Amount="amount" Principal="startingPrincipal" />
     </section>
 </div>
 

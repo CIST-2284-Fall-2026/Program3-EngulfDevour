@@ -1,0 +1,9 @@
+<label class="units-field">
+    <span>Number of units or residents</span>
+    <InputNumber TValue="int" required min="1" step="1" Value="Units" ValueChanged="UnitsChanged" ValueExpression="() => Units" />
+</label>
+
+@code {
+    [Parameter] public int Units { get; set; }
+    [Parameter] public EventCallback<int> UnitsChanged { get; set; }
+}

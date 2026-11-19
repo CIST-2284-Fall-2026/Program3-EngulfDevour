@@ -15,15 +15,22 @@
 <div class="calculator-grid balance-grid">
     <section class="card" aria-labelledby="assets-title">
         <h2 id="assets-title">Assets</h2>
-        <BalanceLineEditor Items="assets" ItemLabel="Asset" AddItem="AddAsset"
-                           RemoveItem="RemoveAsset" Changed="RefreshTotals" />
+        <BalanceSheetList Items="assets" ItemLabel="asset"
+                          AddItem="() => EditLine(assets, null)" EditItem="line => EditLine(assets, line)"
+                          RemoveItem="line => RemoveLine(assets, line)" />
     </section>
     <section class="card" aria-labelledby="liabilities-title">
         <h2 id="liabilities-title">Liabilities</h2>
-        <BalanceLineEditor Items="liabilities" ItemLabel="Liability" AddItem="AddLiability"
-                           RemoveItem="RemoveLiability" Changed="RefreshTotals" />
+        <BalanceSheetList Items="liabilities" ItemLabel="liability"
+                          AddItem="() => EditLine(liabilities, null)" EditItem="line => EditLine(liabilities, line)"
+                          RemoveItem="line => RemoveLine(liabilities, line)" />
     </section>
 </div>
+
+@if (draft is not null)
+{
+    <BalanceSheetItemDialog Draft="draft" Title="Balance sheet entry" Saved="SaveLine" Cancelled="CloseDialog" />
+}
 
 <section class="card toolkit-card result-card" aria-labelledby="totals-title">
     <h2 id="totals-title">Balance sheet totals</h2>
@@ -75,15 +82,36 @@
     private string? uploadError;
     private string? exportError;
 
-    private void AddAsset() => AddLine(assets);
-    private void AddLiability() => AddLine(liabilities);
-    private void RemoveAsset(BalanceLine line) => RemoveLine(assets, line);
-    private void RemoveLiability(BalanceLine line) => RemoveLine(liabilities, line);
+    private List<BalanceLine>? editList;
+    private BalanceLine? selected;
+    private BalanceLine? draft;
 
-    private void AddLine(List<BalanceLine> lines)
+    private void EditLine(List<BalanceLine> lines, BalanceLine? line)
     {
-        lines.Add(new BalanceLine());
+        editList = lines;
+        selected = line;
+        draft = line is null ? new() : new() { Name = line.Name, Amount = line.Amount };
+    }
+
+    private void SaveLine(BalanceLine line)
+    {
+        if (editList is null)
+            return;
+
+        if (selected is null)
+            editList.Add(line);
+        else if (editList.IndexOf(selected) is var index && index >= 0)
+            editList[index] = line;
+
+        CloseDialog();
         RefreshTotals();
+    }
+
+    private void CloseDialog()
+    {
+        draft = null;
+        selected = null;
+        editList = null;
     }
 
     private void RemoveLine(List<BalanceLine> lines, BalanceLine line)

@@ -1,0 +1,20 @@
+@using Common.Models
+
+<dialog open aria-label="@Title" class="card toolkit-card">
+    <form @onsubmit="() => Saved.InvokeAsync(Draft)" @onsubmit:preventDefault>
+        <h2>@Title</h2>
+        <label>Name<input type="text"  @bind="Draft.Name" /></label>
+        <label>Amount ($)<input type="number" step="any" @bind="Draft.Amount" /></label>
+        <div class="toolbar">
+            <button type="submit" class="button button-primary">Save</button>
+            <button type="button" class="button button-secondary" @onclick="() => Cancelled.InvokeAsync()">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public BalanceLine Draft { get; set; } = new();
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public EventCallback<BalanceLine> Saved { get; set; }
+    [Parameter] public EventCallback Cancelled { get; set; }
+}

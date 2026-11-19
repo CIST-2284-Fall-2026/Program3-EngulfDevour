@@ -15,12 +15,9 @@
 <section class="card toolkit-card" aria-labelledby="inventory-title">
     <h2 id="inventory-title">Component inventory</h2>
     <form @onsubmit="Calculate" @onsubmit:preventDefault>
-        <label class="units-field">
-            <span>Number of units or residents</span>
-            <InputNumber required min="1" step="1" @bind-Value="units" @bind-Value:after="ClearProjection" />
-        </label>
-        <ReserveInventoryEditor Items="inventory" AddItem="AddComponent"
-                                RemoveItem="RemoveComponent" Changed="ClearProjection" />
+        <ReserveStudyFilters Units="units" UnitsChanged="UpdateUnits" />
+        <ReserveItemList Items="inventory" AddItem="() => EditComponent(null)"
+                         EditItem="EditComponent" RemoveItem="RemoveComponent" />
         <div class="toolbar">
             <button type="submit" class="button button-primary">Calculate projection</button>
         </div>
@@ -43,6 +40,11 @@
     }
 </section>
 
+@if (draft is not null)
+{
+    <ReserveItemDialog Draft="draft" Title="Component details" Saved="SaveComponent" Cancelled="CloseDialog" />
+}
+
 @if (projection is not null)
 {
     <section class="card toolkit-card result-card" aria-labelledby="projection-title">
@@ -52,7 +54,7 @@
             <div><dt>Recommended monthly fee per unit</dt><dd>@projection.MonthlyFeePerUnit.ToString("C2")</dd></div>
         </dl>
         <h3>Annual projected expenditures</h3>
-        <ReserveExpenditureChart Amounts="projection.AnnualExpenditures" />
+        <MonthlyTotalsChart Amounts="projection.AnnualExpenditures" />
     </section>
 }
 
@@ -64,10 +66,44 @@
     private string? fileMessage;
     private bool fileError;
 
-    private void AddComponent()
+    private ReserveComponent? selected;
+    private ReserveComponent? draft;
+
+    private void UpdateUnits(int value)
     {
-        inventory.Add(new ReserveComponent());
+        units = value;
         ClearProjection();
+    }
+
+    private void EditComponent(ReserveComponent? item)
+    {
+        selected = item;
+        draft = item is null ? new() : new()
+        {
+            Name = item.Name, UsefulLife = item.UsefulLife, ReplacementCost = item.ReplacementCost
+        };
+    }
+
+    private void SaveComponent(ReserveComponent item)
+    {
+        if (selected is null)
+        {
+            inventory.Add(item);
+        }
+        else
+        {
+            var index = inventory.IndexOf(selected);
+            if (index >= 0)
+                inventory[index] = item;
+        }
+        CloseDialog();
+        ClearProjection();
+    }
+
+    private void CloseDialog()
+    {
+        draft = null;
+        selected = null;
     }
 
     private void RemoveComponent(ReserveComponent component)
@@ -140,6 +176,7 @@
             await using var stream = e.File.OpenReadStream(maxBytes);
             using var reader = new StreamReader(stream);
             var imported = ReserveInventoryCsv.Import(await reader.ReadToEndAsync());
+            CloseDialog();
             inventory = imported;
             ClearProjection();
             fileError = false;

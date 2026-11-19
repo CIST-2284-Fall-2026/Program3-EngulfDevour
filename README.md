@@ -20,13 +20,22 @@ Open the localhost URL printed in the terminal. In Visual Studio, open `EngulfDe
 | `/reserve-study` | Edit the component inventory, project 30 years of expenditures, calculate a monthly HOA fee per unit, and import or export inventory CSV. |
 | `/balance-sheet` | Edit assets and liabilities, see totals and equity, export a Word balance sheet, and display the filename and upload time for a selected Word document. |
 
-## Components and state
+## Assignment 4 components and state
 
-- **MainLayout** provides shared navigation to all three tools.
-- **FutureValue** owns its input and result. **FutureValueForm** receives the input model and raises a submit callback. **FutureValueResult** displays the result.
-- **ReserveStudy** owns the component inventory, unit count, and projection. It passes the inventory to **ReserveInventoryEditor**, which raises add, remove, and change callbacks. **ReserveExpenditureChart** receives the 30 annual amounts and displays the bars and exact amounts.
-- **BalanceSheet** owns the assets, liabilities, totals, and selected document metadata. It passes each list to a **BalanceLineEditor** and recalculates on add, remove, or change callbacks.
-- **Common** holds calculation, CSV, and Word export code. The helpers receive data as arguments. Feature state belongs to each page instance and resets when that page is recreated or the app restarts.
+| Component | Responsibility |
+| --- | --- |
+| FutureValueInputs | Collects calculator inputs and requests calculation or clearing. |
+| FutureValueResults | Displays the calculated balance and interest. |
+| BalanceSheetList | Displays asset or liability rows and raises add, edit, and remove requests. |
+| BalanceSheetItemDialog | Edits a draft entry and raises save or cancel. |
+| ReserveStudyFilters | Displays the unit count and raises changes. |
+| ReserveItemList | Displays inventory rows and raises add, edit, and remove requests. |
+| ReserveItemDialog | Edits a draft component and raises save or cancel. |
+| MonthlyTotalsChart | Displays the existing 30-year annual expenditure series. The fee remains monthly. |
+
+The routed pages own the input models, collections, drafts, and results. They pass these to child components through parameters. Children use EventCallback to request changes. For list edits, the page creates a separate draft, applies it on save, and discards it on cancel. Page ownership keeps calculations and file operations tied to the current committed rows.
+
+The supplied Assignment 3 baseline keeps state in memory. This refactor preserves that behavior. The Assignment 4 specification refers to an existing JSON file.
 
 ## File formats
 
@@ -45,5 +54,7 @@ The MSTest project includes four future-value tests covering annual and monthly 
 Local checks also covered all three routes, a CSV round trip with quoted fields, reordered columns, five invalid CSV inputs, balance totals, and the exported Word title, date, tables, totals, and equity.
 
 ## AI usage disclosure
+
+I used ChatGPT to help implement and review the Assignment 4 component refactor and update this README.
 
 I used ChatGPT and OpenAI Codex to help draft the new pages, calculation and file features, and tests, and to double-check the build, calculations, and generated files.

@@ -1,0 +1,23 @@
+@using Common.Models
+
+@if (Items.Count == 0)
+{
+    <p class="muted">No entries yet.</p>
+}
+@foreach (var item in Items)
+{
+    <div class="toolbar" @key="item">
+        <span>@item.Name · @item.UsefulLife · @item.ReplacementCost</span>
+        <button type="button" class="button button-secondary" @onclick="() => EditItem.InvokeAsync(item)">Edit</button>
+        <button type="button" class="button button-secondary" @onclick="() => RemoveItem.InvokeAsync(item)">Remove</button>
+    </div>
+}
+<button type="button" class="button button-secondary" @onclick="() => AddItem.InvokeAsync()">Add @ItemLabel</button>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ReserveComponent> Items { get; set; } = [];
+    [Parameter] public string ItemLabel { get; set; } = "component";
+    [Parameter] public EventCallback AddItem { get; set; }
+    [Parameter] public EventCallback<ReserveComponent> EditItem { get; set; }
+    [Parameter] public EventCallback<ReserveComponent> RemoveItem { get; set; }
+}
