@@ -1,60 +1,109 @@
 # Engulf & Devour Accounting Toolkit
 
-Program 3 extends the Program 2 Future Value Calculator with a Reserve Study Inventory and a Balance Sheet Builder. The toolkit runs as an interactive Blazor Server application on .NET 10. It keeps data in memory.
+The Engulf & Devour Accounting Toolkit is an interactive Blazor Server
+application for .NET 10. It includes a Future Value Calculator, a Reserve
+Study Inventory, and a Balance Sheet Builder.
 
 ## Run locally
 
-Install the .NET 10 SDK and run from the solution folder:
+Install the .NET 10 SDK. From the folder containing `EngulfDevour.sln`, run:
 
-```sh
-dotnet run --project EngulfDevour
+```powershell
+dotnet run --project .\EngulfDevour
 ```
 
-Open the localhost URL printed in the terminal. In Visual Studio, open `EngulfDevour.sln` and run the `EngulfDevour` startup project.
+Open the localhost URL printed in the terminal. In Visual Studio, open
+`EngulfDevour.sln` and run the `EngulfDevour` startup project.
 
 ## Page map
 
 | Route | Purpose |
 | --- | --- |
 | `/` or `/future-value` | Calculate compound interest and projected account balance. |
-| `/reserve-study` | Edit the component inventory, project 30 years of expenditures, calculate a monthly HOA fee per unit, and import or export inventory CSV. |
-| `/balance-sheet` | Edit assets and liabilities, see totals and equity, export a Word balance sheet, and display the filename and upload time for a selected Word document. |
+| `/reserve-study` | Edit the component inventory, project 30 years of expenditures, estimate a monthly HOA fee per unit, and import or export inventory CSV. |
+| `/balance-sheet` | Edit assets and liabilities, view totals and equity, export a Word balance sheet, and view the filename and upload time for a selected Word document. |
 
-## Assignment 4 components and state
+## Assignment 4 — Components and state
 
 | Component | Responsibility |
 | --- | --- |
-| FutureValueInputs | Collects calculator inputs and requests calculation or clearing. |
-| FutureValueResults | Displays the calculated balance and interest. |
-| BalanceSheetList | Displays asset or liability rows and raises add, edit, and remove requests. |
-| BalanceSheetItemDialog | Edits a draft entry and raises save or cancel. |
-| ReserveStudyFilters | Displays the unit count and raises changes. |
-| ReserveItemList | Displays inventory rows and raises add, edit, and remove requests. |
-| ReserveItemDialog | Edits a draft component and raises save or cancel. |
-| MonthlyTotalsChart | Displays the existing 30-year annual expenditure series. The fee remains monthly. |
+| `FutureValueInputs` | Collects calculator inputs and requests calculation or clearing. |
+| `FutureValueResults` | Displays the calculated balance and interest. |
+| `BalanceSheetList` | Displays asset or liability rows and raises add, edit, and remove requests. |
+| `BalanceSheetItemDialog` | Edits a draft entry and raises save or cancel. |
+| `ReserveStudyFilters` | Displays the unit count and raises changes. |
+| `ReserveItemList` | Displays inventory rows and raises add, edit, and remove requests. |
+| `ReserveItemDialog` | Edits a draft component and raises save or cancel. |
+| `MonthlyTotalsChart` | Displays the 30-year annual expenditure series. The recommended fee is monthly. |
 
-The routed pages own the input models, collections, drafts, and results. They pass these to child components through parameters. Children use EventCallback to request changes. For list edits, the page creates a separate draft, applies it on save, and discards it on cancel. Page ownership keeps calculations and file operations tied to the current committed rows.
+The routed pages pass state to child components through parameters. Child
+components use `EventCallback` to request changes. The edit dialogs work with
+draft copies, so canceling a dialog discards its pending edits.
 
-The supplied Assignment 3 baseline keeps state in memory. This refactor preserves that behavior. The Assignment 4 specification refers to an existing JSON file.
+## Assignment 5 — SQLite persistence
+
+Assignment 5 moves Balance Sheet entries and Reserve Study inventory from
+in-memory lists to a local SQLite database. The pages call
+`AccountingDataService` for asynchronous data access. The service uses
+`AppDbContext` to load, add, update, and delete records.
+
+- `BalanceSheetItems` stores the ID, category, name, and amount for each asset
+  or liability.
+- `ReserveItems` stores the ID, name, amount, frequency, optional day of month,
+  and useful life. The existing Reserve Study form uses the amount as the
+  replacement cost. Useful life supports the existing projection and CSV format.
+
+The database file is `EngulfDevour/App_Data/ed-toolkit.db`. The application
+creates the directory and applies pending EF Core migrations automatically
+at startup. The migration source files are committed, and Git ignores the
+local database.
+
+### Migration commands
+
+Restore the repository's EF Core command-line tool from the solution folder:
+
+```powershell
+dotnet tool restore
+```
+
+The initial migration was generated with:
+
+```powershell
+dotnet tool run dotnet-ef migrations add InitialAccountingSchema --project .\EngulfDevour\EngulfDevour.csproj --startup-project .\EngulfDevour\EngulfDevour.csproj --output-dir Data/Migrations
+```
+
+The generated migration and model snapshot are in
+`EngulfDevour/Data/Migrations`.
 
 ## File formats
 
-The reserve inventory CSV uses the headers `Component Name`, `Useful Life`, and `Replacement Cost`. Column order is flexible. Use whole years of at least 1 and nonnegative costs with a period as the decimal separator. Import replaces the inventory after all rows validate. The CSV size limit is 256 KB.
+The reserve inventory CSV uses the headers `Component Name`, `Useful Life`,
+and `Replacement Cost`. Column order is flexible. Use whole years of at
+least 1 and nonnegative costs with a period as the decimal separator. The
+CSV size limit is 256 KB. After the imported rows validate, the app replaces
+the saved inventory in one database transaction.
 
-Exports are built in memory and sent to the browser as downloads. Selecting a `.docx` records its filename and upload time in UTC without reading or storing the document contents.
+The app generates CSV and Word exports for browser download. Selecting a
+`.docx` file displays its filename and upload time in UTC. The app keeps
+that information for the current page session.
 
 ## Testing
 
-```sh
-dotnet test EngulfDevour.sln
+Run the automated tests from the solution folder:
+
+```powershell
+dotnet test .\EngulfDevour.sln
 ```
 
-The MSTest project includes four future-value tests covering annual and monthly compounding, zero years, and invalid compounding frequency. Three reserve tests cover replacement scheduling, overlapping replacements and the 30-year cutoff, and the monthly fee calculation.
-
-Local checks also covered all three routes, a CSV round trip with quoted fields, reordered columns, five invalid CSV inputs, balance totals, and the exported Word title, date, tables, totals, and equity.
+The existing tests cover future-value calculations and reserve projections.
+To check database persistence in the browser, create an asset and a reserve
+component, stop and restart the app, and verify that both entries reload.
+Then edit and delete the test entries to check those operations.
 
 ## AI usage disclosure
 
-I used ChatGPT to help implement and review the Assignment 4 component refactor and update this README.
-
-I used ChatGPT and OpenAI Codex to help draft the new pages, calculation and file features, and tests, and to double-check the build, calculations, and generated files.
+I used ChatGPT and OpenAI Codex to help develop and review the toolkit's
+pages, calculations, file features, tests, and component refactor. For
+Assignment 5, I used ChatGPT to help write the EF Core persistence service,
+connect the existing pages to SQLite, troubleshoot the migration setup,
+and update this README.

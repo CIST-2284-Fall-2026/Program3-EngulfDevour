@@ -3,6 +3,7 @@ using EngulfDevour.Components;
 using EngulfDevour.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using EngulfDevour.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,7 @@ var connectionString = new SqliteConnectionStringBuilder
 
 builder.Services.AddDbContextFactory<AppDbContext>(
     options => options.UseSqlite(connectionString));
+builder.Services.AddScoped<AccountingDataService>();
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {

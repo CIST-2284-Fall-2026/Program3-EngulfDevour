@@ -2,8 +2,10 @@
 @using Common.Models
 @using Common.Services
 @using EngulfDevour.Components.Toolkit
+@using EngulfDevour.Data
 @using EngulfDevour.Services
 @inject IJSRuntime JS
+@inject AccountingDataService AccountingData
 
 <PageTitle>Balance Sheet Builder | Engulf &amp; Devour</PageTitle>
 
@@ -16,24 +18,29 @@
     <section class="card" aria-labelledby="assets-title">
         <h2 id="assets-title">Assets</h2>
         <BalanceSheetList Items="assets" ItemLabel="asset"
-                          AddItem="() => EditLine(assets, null)" EditItem="line => EditLine(assets, line)"
+                          AddItem="() => EditLine(assets, null)"
+                          EditItem="line => EditLine(assets, line)"
                           RemoveItem="line => RemoveLine(assets, line)" />
     </section>
+
     <section class="card" aria-labelledby="liabilities-title">
         <h2 id="liabilities-title">Liabilities</h2>
         <BalanceSheetList Items="liabilities" ItemLabel="liability"
-                          AddItem="() => EditLine(liabilities, null)" EditItem="line => EditLine(liabilities, line)"
+                          AddItem="() => EditLine(liabilities, null)"
+                          EditItem="line => EditLine(liabilities, line)"
                           RemoveItem="line => RemoveLine(liabilities, line)" />
     </section>
 </div>
 
 @if (draft is not null)
 {
-    <BalanceSheetItemDialog Draft="draft" Title="Balance sheet entry" Saved="SaveLine" Cancelled="CloseDialog" />
+    <BalanceSheetItemDialog Draft="draft" Title="Balance sheet entry"
+                            Saved="SaveLine" Cancelled="CloseDialog" />
 }
 
 <section class="card toolkit-card result-card" aria-labelledby="totals-title">
     <h2 id="totals-title">Balance sheet totals</h2>
+
     @if (totals is not null)
     {
         <dl class="metrics">
@@ -46,9 +53,12 @@
     {
         <p role="alert" class="validation-message">The totals are too large. Check the line amounts.</p>
     }
-    <button type="button" class="button button-primary" @onclick="ExportWord" disabled="@(totals is null)">
+
+    <button type="button" class="button button-primary"
+            @onclick="ExportWord" disabled="@(totals is null)">
         Download Word document
     </button>
+
     @if (exportError is not null)
     {
         <p class="validation-message" role="alert">@exportError</p>
@@ -57,26 +67,32 @@
 
 <section class="card toolkit-card" aria-labelledby="upload-title">
     <h2 id="upload-title">Document upload</h2>
+
     <label class="upload-field">
         <span>Select a Word document (.docx)</span>
-        <InputFile OnChange="RememberUpload" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        <InputFile OnChange="RememberUpload"
+                   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
     </label>
+
     @if (uploadError is not null)
     {
         <p class="validation-message" role="alert">@uploadError</p>
     }
+
     @if (uploadedDocument is not null)
     {
         <dl class="upload-details">
-            <dt>Filename</dt><dd>@uploadedDocument.Name</dd>
-            <dt>Uploaded (UTC)</dt><dd>@uploadedDocument.At.ToString("u")</dd>
+            <dt>Filename</dt>
+            <dd>@uploadedDocument.Name</dd>
+            <dt>Uploaded (UTC)</dt>
+            <dd>@uploadedDocument.At.ToString("u")</dd>
         </dl>
     }
 </section>
 
 @code {
-    private readonly List<BalanceLine> assets = [new()];
-    private readonly List<BalanceLine> liabilities = [new()];
+    private readonly List<BalanceLine> assets = [];
+    private readonly List<BalanceLine> liabilities = [];
     private BalanceTotals? totals = new(0, 0, 0);
     private UploadedDocument? uploadedDocument;
     private string? uploadError;
@@ -86,22 +102,65 @@
     private BalanceLine? selected;
     private BalanceLine? draft;
 
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var item in await AccountingData.LoadBalanceSheetAsync())
+        {
+            var lines = item.Category == BalanceSheetCategory.Asset
+                ? assets
+                : liabilities;
+
+            lines.Add(new BalanceLine
+            {
+                Id = item.Id,
+                Name = item.Name,
+                Amount = item.Amount
+            });
+        }
+
+        RefreshTotals();
+    }
+
     private void EditLine(List<BalanceLine> lines, BalanceLine? line)
     {
         editList = lines;
         selected = line;
-        draft = line is null ? new() : new() { Name = line.Name, Amount = line.Amount };
+        draft = line is null ? new() : new()
+        {
+            Id = line.Id,
+            Name = line.Name,
+            Amount = line.Amount
+        };
     }
 
-    private void SaveLine(BalanceLine line)
+    private async Task SaveLine(BalanceLine line)
     {
         if (editList is null)
             return;
 
-        if (selected is null)
-            editList.Add(line);
-        else if (editList.IndexOf(selected) is var index && index >= 0)
-            editList[index] = line;
+        if (string.IsNullOrWhiteSpace(line.Name))
+        {
+            exportError = "Enter a name before saving the entry.";
+            return;
+        }
+
+        var lines = editList;
+        var previous = selected;
+
+        line.Id = await AccountingData.SaveBalanceItemAsync(new BalanceSheetItem
+        {
+            Id = line.Id,
+            Category = lines == assets
+                ? BalanceSheetCategory.Asset
+                : BalanceSheetCategory.Liability,
+            Name = line.Name,
+            Amount = line.Amount
+        });
+
+        if (previous is null)
+            lines.Add(line);
+        else if (lines.IndexOf(previous) is var index && index >= 0)
+            lines[index] = line;
 
         CloseDialog();
         RefreshTotals();
@@ -114,8 +173,9 @@
         editList = null;
     }
 
-    private void RemoveLine(List<BalanceLine> lines, BalanceLine line)
+    private async Task RemoveLine(List<BalanceLine> lines, BalanceLine line)
     {
+        await AccountingData.DeleteBalanceItemAsync(line.Id);
         lines.Remove(line);
         RefreshTotals();
     }
@@ -123,6 +183,7 @@
     private void RefreshTotals()
     {
         exportError = null;
+
         try
         {
             totals = BalanceSheetService.Calculate(assets, liabilities);
@@ -148,6 +209,7 @@
     private async Task ExportWord()
     {
         exportError = null;
+
         if (assets.Concat(liabilities).Any(line => string.IsNullOrWhiteSpace(line.Name) && line.Amount != 0))
         {
             exportError = "Enter a name for each line that has an amount.";
@@ -156,7 +218,9 @@
 
         var includedAssets = assets.Where(line => !string.IsNullOrWhiteSpace(line.Name)).ToArray();
         var includedLiabilities = liabilities.Where(line => !string.IsNullOrWhiteSpace(line.Name)).ToArray();
-        var bytes = BalanceSheetDocument.Export(includedAssets, includedLiabilities, DateOnly.FromDateTime(DateTime.Today));
+        var bytes = BalanceSheetDocument.Export(
+            includedAssets, includedLiabilities, DateOnly.FromDateTime(DateTime.Today));
+
         await BrowserDownload.SaveAsync(JS, "balance-sheet.docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes);
     }

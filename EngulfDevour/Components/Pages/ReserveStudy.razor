@@ -2,8 +2,10 @@
 @using Common.Models
 @using Common.Services
 @using EngulfDevour.Components.Toolkit
+@using EngulfDevour.Data
 @using EngulfDevour.Services
 @inject IJSRuntime JS
+@inject AccountingDataService AccountingData
 
 <PageTitle>Reserve Study Inventory | Engulf &amp; Devour</PageTitle>
 
@@ -14,6 +16,7 @@
 
 <section class="card toolkit-card" aria-labelledby="inventory-title">
     <h2 id="inventory-title">Component inventory</h2>
+
     <form @onsubmit="Calculate" @onsubmit:preventDefault>
         <ReserveStudyFilters Units="units" UnitsChanged="UpdateUnits" />
         <ReserveItemList Items="inventory" AddItem="() => EditComponent(null)"
@@ -22,6 +25,7 @@
             <button type="submit" class="button button-primary">Calculate projection</button>
         </div>
     </form>
+
     @if (calculationError is not null)
     {
         <p class="validation-message" role="alert">@calculationError</p>
@@ -32,8 +36,11 @@
             <span>Import inventory CSV</span>
             <InputFile OnChange="ImportCsv" accept=".csv,text/csv" />
         </label>
-        <button type="button" class="button button-secondary" @onclick="ExportCsv">Download CSV</button>
+        <button type="button" class="button button-secondary" @onclick="ExportCsv">
+            Download CSV
+        </button>
     </div>
+
     @if (fileMessage is not null)
     {
         <p class="@(fileError ? "validation-message" : "muted")" role="status">@fileMessage</p>
@@ -42,7 +49,8 @@
 
 @if (draft is not null)
 {
-    <ReserveItemDialog Draft="draft" Title="Component details" Saved="SaveComponent" Cancelled="CloseDialog" />
+    <ReserveItemDialog Draft="draft" Title="Component details"
+                       Saved="SaveComponent" Cancelled="CloseDialog" />
 }
 
 @if (projection is not null)
@@ -69,6 +77,12 @@
     private ReserveComponent? selected;
     private ReserveComponent? draft;
 
+    protected override async Task OnInitializedAsync()
+    {
+        var items = await AccountingData.LoadReserveItemsAsync();
+        inventory = items.Select(ToComponent).ToList();
+    }
+
     private void UpdateUnits(int value)
     {
         units = value;
@@ -80,22 +94,36 @@
         selected = item;
         draft = item is null ? new() : new()
         {
-            Name = item.Name, UsefulLife = item.UsefulLife, ReplacementCost = item.ReplacementCost
+            Id = item.Id,
+            Name = item.Name,
+            UsefulLife = item.UsefulLife,
+            ReplacementCost = item.ReplacementCost
         };
     }
 
-    private void SaveComponent(ReserveComponent item)
+    private async Task SaveComponent(ReserveComponent item)
     {
-        if (selected is null)
+        if (string.IsNullOrWhiteSpace(item.Name) ||
+            item.UsefulLife < 1 || item.ReplacementCost < 0)
+        {
+            calculationError = "Enter a name, a useful life of at least one year, and a nonnegative cost.";
+            return;
+        }
+
+        var previous = selected;
+        item.Id = await AccountingData.SaveReserveItemAsync(ToReserveItem(item));
+
+        if (previous is null)
         {
             inventory.Add(item);
         }
         else
         {
-            var index = inventory.IndexOf(selected);
+            var index = inventory.IndexOf(previous);
             if (index >= 0)
                 inventory[index] = item;
         }
+
         CloseDialog();
         ClearProjection();
     }
@@ -106,11 +134,28 @@
         selected = null;
     }
 
-    private void RemoveComponent(ReserveComponent component)
+    private async Task RemoveComponent(ReserveComponent component)
     {
+        await AccountingData.DeleteReserveItemAsync(component.Id);
         inventory.Remove(component);
         ClearProjection();
     }
+
+    private static ReserveItem ToReserveItem(ReserveComponent component) => new()
+    {
+        Id = component.Id,
+        Name = component.Name,
+        Amount = component.ReplacementCost,
+        UsefulLife = component.UsefulLife
+    };
+
+    private static ReserveComponent ToComponent(ReserveItem item) => new()
+    {
+        Id = item.Id,
+        Name = item.Name,
+        ReplacementCost = item.Amount,
+        UsefulLife = item.UsefulLife
+    };
 
     private void ClearProjection()
     {
@@ -122,9 +167,7 @@
     {
         ClearProjection();
         if (!ValidateInventory(out calculationError))
-        {
             return;
-        }
 
         try
         {
@@ -145,7 +188,8 @@
         for (var i = 0; i < inventory.Count; i++)
         {
             var component = inventory[i];
-            if (string.IsNullOrWhiteSpace(component.Name) || component.UsefulLife < 1 || component.ReplacementCost < 0)
+            if (string.IsNullOrWhiteSpace(component.Name) ||
+                component.UsefulLife < 1 || component.ReplacementCost < 0)
             {
                 error = $"Component {i + 1} needs a name, a useful life of at least one year, and a nonnegative cost.";
                 return false;
@@ -160,11 +204,13 @@
     {
         const int maxBytes = 256 * 1024;
         fileError = true;
+
         if (!string.Equals(Path.GetExtension(e.File.Name), ".csv", StringComparison.OrdinalIgnoreCase))
         {
             fileMessage = "Choose a .csv inventory file.";
             return;
         }
+
         if (e.File.Size > maxBytes)
         {
             fileMessage = "Choose a CSV file that is 256 KB or smaller.";
@@ -176,8 +222,12 @@
             await using var stream = e.File.OpenReadStream(maxBytes);
             using var reader = new StreamReader(stream);
             var imported = ReserveInventoryCsv.Import(await reader.ReadToEndAsync());
+            var items = imported.Select(ToReserveItem).ToList();
+
+            await AccountingData.ReplaceReserveItemsAsync(items);
+            inventory = items.Select(ToComponent).ToList();
+
             CloseDialog();
-            inventory = imported;
             ClearProjection();
             fileError = false;
             fileMessage = $"Imported {inventory.Count} component rows.";
@@ -197,7 +247,8 @@
         fileError = !ValidateInventory(out fileMessage);
         if (!fileError)
         {
-            await BrowserDownload.SaveAsync(JS, "reserve-inventory.csv", "text/csv", ReserveInventoryCsv.Export(inventory));
+            await BrowserDownload.SaveAsync(
+                JS, "reserve-inventory.csv", "text/csv", ReserveInventoryCsv.Export(inventory));
         }
     }
 }
