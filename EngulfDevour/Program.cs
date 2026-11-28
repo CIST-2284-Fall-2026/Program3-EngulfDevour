@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using EngulfDevour.Components;
+using EngulfDevour.Data;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,9 +10,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+var dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+Directory.CreateDirectory(dataDirectory);
 
+var connectionString = new SqliteConnectionStringBuilder
+{
+    DataSource = Path.Combine(dataDirectory, "ed-toolkit.db")
+}.ToString();
+
+builder.Services.AddDbContextFactory<AppDbContext>(
+    options => options.UseSqlite(connectionString));
 var app = builder.Build();
-
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var factory = scope.ServiceProvider
+        .GetRequiredService<IDbContextFactory<AppDbContext>>();
+    await using var db = await factory.CreateDbContextAsync();
+    await db.Database.MigrateAsync();
+}
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
