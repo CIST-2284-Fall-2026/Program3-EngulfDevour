@@ -20,6 +20,8 @@ Open the localhost URL printed in the terminal. In Visual Studio, open
 | Route | Purpose |
 | --- | --- |
 | `/` | Public home page. |
+| `/contact` | Public form for submitting a contact message. |
+| `/contact-submissions` | View saved contact messages after signing in. |
 | `/future-value` | Calculate compound interest and projected account balance. |
 | `/reserve-study` | Edit the component inventory, project 30 years of expenditures, estimate a monthly HOA fee per unit, and import or export inventory CSV. |
 | `/balance-sheet` | Edit assets and liabilities, view totals and equity, export a Word balance sheet, and view the filename and upload time for a selected Word document. |
@@ -87,10 +89,17 @@ To set up a test user, run the app and choose **Create account**. Use
 Identity password requirements. Registration signs you in. After logging
 out you can use the same credentials on **Login**.
 
-The home page and account forms are public. The Future Value, Balance
-Sheet, and Reserve Study pages require sign-in. If an anonymous user
+The home page, contact form, and account forms are public. Future Value,
+Balance Sheet, Reserve Study, and Contact Submissions require sign-in. If an anonymous user
 requests a protected page, sign-in returns them to that page. Logout
 returns to the public home page.
+
+### Contact submissions
+
+The contact form validates name, email, subject, and message before saving
+through `ContactService`. The `ContactSubmissions` table is in the existing
+SQLite database and is created by the startup migration. Signed-in users
+can view the saved messages at `/contact-submissions` after a restart.
 
 ## File formats
 

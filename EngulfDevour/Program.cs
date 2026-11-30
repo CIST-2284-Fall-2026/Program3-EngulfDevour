@@ -34,6 +34,7 @@ var connectionString = new SqliteConnectionStringBuilder
 builder.Services.AddDbContextFactory<AppDbContext>(
     options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<AccountingDataService>();
+builder.Services.AddScoped<ContactService>();
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {

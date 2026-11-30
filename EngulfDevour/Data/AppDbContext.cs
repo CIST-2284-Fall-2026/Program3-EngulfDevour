@@ -10,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<BalanceSheetItem> BalanceSheetItems => Set<BalanceSheetItem>();
     public DbSet<ReserveItem> ReserveItems => Set<ReserveItem>();
+    public DbSet<ContactSubmission> ContactSubmissions => Set<ContactSubmission>();
 }
 
 public enum BalanceSheetCategory { Asset, Liability }

@@ -1,0 +1,70 @@
+@page "/contact"
+@attribute [ExcludeFromInteractiveRouting]
+@using EngulfDevour.Data
+@using EngulfDevour.Services
+@inject ContactService ContactMessages
+@inject ILogger<Contact> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>Contact | Engulf &amp; Devour</PageTitle>
+
+<header class="page-intro"><h1>Contact</h1></header>
+
+<section class="card toolkit-card">
+    <EditForm class="message-form" Model="Message" FormName="contact" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <label for="contact-name">Name</label>
+        <InputText id="contact-name" @bind-Value="Message.Name" autocomplete="name" maxlength="100" />
+
+        <label for="contact-email">Email</label>
+        <InputText id="contact-email" type="email" @bind-Value="Message.Email" autocomplete="email" maxlength="254" />
+
+        <label for="contact-subject">Subject</label>
+        <InputText id="contact-subject" @bind-Value="Message.Subject" maxlength="160" />
+
+        <label for="contact-message">Message</label>
+        <InputTextArea id="contact-message" @bind-Value="Message.Message" maxlength="4000" rows="6" />
+
+        <button class="button button-primary" type="submit">Send message</button>
+    </EditForm>
+
+    @if (Sent)
+    {
+        <p role="status">Thanks. Your message was sent.</p>
+    }
+
+    @if (failed)
+    {
+        <p role="alert" class="validation-message">Your message couldn't be saved. Please try again.</p>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "contact")]
+    private ContactSubmission Message { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private bool Sent { get; set; }
+
+    private bool failed;
+
+    protected override void OnInitialized() => Message ??= new();
+
+    private async Task SubmitAsync()
+    {
+        try
+        {
+            await ContactMessages.SubmitAsync(Message);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Saving a contact message failed.");
+            failed = true;
+            return;
+        }
+
+        Navigation.NavigateTo("/contact?sent=true");
+    }
+}

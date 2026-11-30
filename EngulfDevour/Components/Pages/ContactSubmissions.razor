@@ -1,0 +1,42 @@
+@page "/contact-submissions"
+@attribute [Authorize]
+@using EngulfDevour.Data
+@using EngulfDevour.Services
+@inject ContactService ContactMessages
+
+<PageTitle>Contact Submissions | Engulf &amp; Devour</PageTitle>
+
+<header class="page-intro"><h1>Contact submissions</h1></header>
+
+<section class="card toolkit-card">
+    @if (messages is null)
+    {
+        <p role="status">Loading messages…</p>
+    }
+    else if (messages.Count == 0)
+    {
+        <p>No messages have been submitted.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var message in messages)
+            {
+                <li @key="message.Id">
+                    <article>
+                        <h2>@message.Subject</h2>
+                        <p>@message.Name (@message.Email) · @message.SubmittedAtUtc.ToString("u")</p>
+                        <p style="white-space: pre-wrap">@message.Message</p>
+                    </article>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private List<ContactSubmission>? messages;
+
+    protected override async Task OnInitializedAsync() =>
+        messages = await ContactMessages.ReadAsync();
+}
