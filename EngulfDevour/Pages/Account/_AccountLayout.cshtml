@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Engulf &amp; Devour</title>
+    <link rel="stylesheet" href="~/app.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <div class="wordmark">
+                <span>Engulf &amp; Devour</span>
+                <span>Accounting Toolkit</span>
+            </div>
+            <nav aria-label="Main navigation">
+                <a href="/">Home</a>
+            </nav>
+        </div>
+    </header>
+    <main class="shell">
+        @RenderBody()
+    </main>
+</body>
+</html>

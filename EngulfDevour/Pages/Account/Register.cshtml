@@ -1,0 +1,21 @@
+@page "/account/register"
+@model RegisterModel
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<header class="page-intro"><h1>Create account</h1></header>
+<section class="card toolkit-card">
+    <form class="message-form" method="post">
+        <div asp-validation-summary="All" class="validation-message" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" autocomplete="username" required />
+        <label asp-for="Input.Password"></label>
+        <input asp-for="Input.Password" autocomplete="new-password" required />
+        <label asp-for="Input.ConfirmPassword"></label>
+        <input asp-for="Input.ConfirmPassword" autocomplete="new-password" required />
+        <button class="button button-primary" type="submit">Create account</button>
+    </form>
+    <p><a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Back to login</a></p>
+</section>

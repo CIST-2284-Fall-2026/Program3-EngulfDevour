@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace EngulfDevour.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : DbContext(options)
+    : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<BalanceSheetItem> BalanceSheetItems => Set<BalanceSheetItem>();
     public DbSet<ReserveItem> ReserveItems => Set<ReserveItem>();

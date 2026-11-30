@@ -19,7 +19,8 @@ Open the localhost URL printed in the terminal. In Visual Studio, open
 
 | Route | Purpose |
 | --- | --- |
-| `/` or `/future-value` | Calculate compound interest and projected account balance. |
+| `/` | Public home page. |
+| `/future-value` | Calculate compound interest and projected account balance. |
 | `/reserve-study` | Edit the component inventory, project 30 years of expenditures, estimate a monthly HOA fee per unit, and import or export inventory CSV. |
 | `/balance-sheet` | Edit assets and liabilities, view totals and equity, export a Word balance sheet, and view the filename and upload time for a selected Word document. |
 
@@ -75,6 +76,22 @@ dotnet tool run dotnet-ef migrations add InitialAccountingSchema --project .\Eng
 The generated migration and model snapshot are in
 `EngulfDevour/Data/Migrations`.
 
+## Assignment 6 — Authentication
+
+ASP.NET Core Identity uses an application cookie and stores accounts in
+the same SQLite database as the accounting tools. The app applies the
+Identity migration at startup.
+
+To set up a test user, run the app and choose **Create account**. Use
+`tester@example.test` with a local password that meets the on-screen
+Identity password requirements. Registration signs you in. After logging
+out you can use the same credentials on **Login**.
+
+The home page and account forms are public. The Future Value, Balance
+Sheet, and Reserve Study pages require sign-in. If an anonymous user
+requests a protected page, sign-in returns them to that page. Logout
+returns to the public home page.
+
 ## File formats
 
 The reserve inventory CSV uses the headers `Component Name`, `Useful Life`,
@@ -107,3 +124,5 @@ pages, calculations, file features, tests, and component refactor. For
 Assignment 5, I used ChatGPT to help write the EF Core persistence service,
 connect the existing pages to SQLite, troubleshoot the migration setup,
 and update this README.
+For Assignment 6, I used ChatGPT and OpenAI Codex to help integrate Identity,
+implement the contact form, and verify the authorization and persistence flows.

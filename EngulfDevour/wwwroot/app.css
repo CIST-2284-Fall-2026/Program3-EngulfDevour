@@ -87,3 +87,16 @@ body { margin: 0; }
     .editor-row { padding-bottom: .8rem; border-bottom: 1px solid #d9e3da; }
     .editor-row .button { justify-self: start; }
 }
+
+.message-form { display: grid; gap: .45rem; max-width: 38rem; }
+.message-form label { font-weight: 650; }
+.message-form input, .message-form textarea {
+    width: 100%;
+    padding: .45rem .6rem;
+    border: 1px solid #9cac9e;
+    border-radius: .4rem;
+    background: #fff;
+    font: inherit;
+}
+.message-form textarea { resize: vertical; }
+.message-form .button { justify-self: start; margin-top: .45rem; }

@@ -8,9 +8,22 @@
             <span>Accounting Toolkit</span>
         </div>
         <nav aria-label="Main navigation">
-            <NavLink href="future-value">Future Value</NavLink>
-            <NavLink href="reserve-study">Reserve Study</NavLink>
-            <NavLink href="balance-sheet">Balance Sheet</NavLink>
+            <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+            <AuthorizeView>
+                <Authorized>
+                    <NavLink href="future-value">Future Value</NavLink>
+                    <NavLink href="reserve-study">Reserve Study</NavLink>
+                    <NavLink href="balance-sheet">Balance Sheet</NavLink>
+                    <form action="account/logout" method="post">
+                        <AntiforgeryToken />
+                        <button class="button button-secondary" type="submit">Logout</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="account/login" target="_top">Login</a>
+                    <a href="account/register" target="_top">Create account</a>
+                </NotAuthorized>
+            </AuthorizeView>
         </nav>
     </div>
 </header>
