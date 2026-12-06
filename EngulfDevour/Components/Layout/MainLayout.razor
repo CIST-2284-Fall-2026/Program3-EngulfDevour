@@ -1,21 +1,26 @@
 @inherits LayoutComponentBase
 
 <a class="skip-link" href="#main-content">Skip to content</a>
+
 <header class="site-header">
     <div class="shell header-inner">
         <div class="wordmark">
             <span>Engulf &amp; Devour</span>
             <span>Accounting Toolkit</span>
         </div>
+
         <nav aria-label="Main navigation">
             <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
             <NavLink href="contact">Contact</NavLink>
+            <NavLink href="blog">Blog</NavLink>
+
             <AuthorizeView>
                 <Authorized>
                     <NavLink href="future-value">Future Value</NavLink>
                     <NavLink href="reserve-study">Reserve Study</NavLink>
                     <NavLink href="balance-sheet">Balance Sheet</NavLink>
                     <NavLink href="contact-submissions">Contact Submissions</NavLink>
+
                     <form action="account/logout" method="post">
                         <AntiforgeryToken />
                         <button class="button button-secondary" type="submit">Logout</button>

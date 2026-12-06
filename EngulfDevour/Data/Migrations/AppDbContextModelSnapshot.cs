@@ -38,6 +38,29 @@ namespace EngulfDevour.Data.Migrations
                     b.ToTable("BalanceSheetItems");
                 });
 
+            modelBuilder.Entity("EngulfDevour.Data.BlogPost", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PublishedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BlogPosts");
+                });
+
             modelBuilder.Entity("EngulfDevour.Data.ContactSubmission", b =>
                 {
                     b.Property<int>("Id")
