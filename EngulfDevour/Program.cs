@@ -1,18 +1,21 @@
+using EngulfDevour;
+using EngulfDevour.Components;
+using EngulfDevour.Components.Account;
+using EngulfDevour.Data;
+using EngulfDevour.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
-using EngulfDevour.Components.Account;
-using EngulfDevour.Components;
-using EngulfDevour.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using EngulfDevour.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    .AddInteractiveWebAssemblyComponents();
 builder.Services.AddRazorPages();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<EngulfDevour.Client.Program7Client>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityAuthenticationStateProvider>();
 
@@ -35,7 +38,9 @@ builder.Services.AddDbContextFactory<AppDbContext>(
     options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<AccountingDataService>();
 builder.Services.AddScoped<ContactService>();
+
 var app = builder.Build();
+
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var factory = scope.ServiceProvider
@@ -43,16 +48,15 @@ await using (var scope = app.Services.CreateAsyncScope())
     await using var db = await factory.CreateDbContextAsync();
     await db.Database.MigrateAsync();
 }
-// Configure the HTTP request pipeline.
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
@@ -60,6 +64,8 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorPages();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AddInteractiveWebAssemblyRenderMode();
 
+app.MapProgram7Api();
 app.Run();
