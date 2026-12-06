@@ -1,0 +1,54 @@
+@using EngulfDevour.Contracts
+@inject EngulfDevour.Client.Program7Client Api
+
+<h1>Blog</h1>
+
+@if (failed)
+{
+    <p role="alert">Couldn’t load posts. Please refresh and try again.</p>
+}
+else if (posts is null)
+{
+    <p role="status">Loading posts...</p>
+}
+else if (posts.Count == 0)
+{
+    <p>No posts have been published yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var post in posts)
+        {
+            <li>
+                <a href="@($"blog/{post.Id}")">@post.Title</a>
+                <span>(@post.PublishedOn.ToString("MMM d, yyyy"))</span>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<BlogSummary>? posts;
+    private bool failed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            posts = await Api.GetPostsAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+            or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            failed = true;
+        }
+
+        StateHasChanged();
+    }
+}

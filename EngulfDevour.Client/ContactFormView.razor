@@ -1,0 +1,85 @@
+@using EngulfDevour.Contracts
+@using Microsoft.AspNetCore.Components.Forms
+@inject EngulfDevour.Client.Program7Client Api
+
+<header class="page-intro"><h1>Contact</h1></header>
+
+<section class="card toolkit-card">
+    @if (!ready)
+    {
+        <p role="status">Loading contact form...</p>
+    }
+
+    <EditForm class="message-form" Model="message" FormName="program7-contact" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <label for="contact-name">Name</label>
+        <InputText id="contact-name" @bind-Value="message.Name" autocomplete="name" maxlength="100" disabled="@(!ready || sending)" />
+
+        <label for="contact-email">Email</label>
+        <InputText id="contact-email" type="email" @bind-Value="message.Email" autocomplete="email" maxlength="254" disabled="@(!ready || sending)" />
+
+        <label for="contact-subject">Subject</label>
+        <InputText id="contact-subject" @bind-Value="message.Subject" maxlength="160" disabled="@(!ready || sending)" />
+
+        <label for="contact-message">Message</label>
+        <InputTextArea id="contact-message" @bind-Value="message.Message" maxlength="4000" rows="6" disabled="@(!ready || sending)" />
+
+        <button class="button button-primary" type="submit" disabled="@(!ready || sending)">
+            @(sending ? "Sending..." : "Send message")
+        </button>
+    </EditForm>
+
+    @if (sent)
+    {
+        <p role="status">Thanks. Your message was sent.</p>
+    }
+    @if (failed)
+    {
+        <p role="alert" class="validation-message">Your message couldn't be saved. Please try again.</p>
+    }
+</section>
+
+@code {
+    private ContactRequest message = new();
+    private bool ready;
+    private bool sending;
+    private bool sent;
+    private bool failed;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            ready = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!ready || sending)
+        {
+            return;
+        }
+
+        sending = true;
+        sent = false;
+        failed = false;
+        try
+        {
+            await Api.SendContactAsync(message);
+            message = new();
+            sent = true;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            failed = true;
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+}

@@ -1,48 +1,13 @@
 ﻿@page "/blog/{Id:int}"
-@using EngulfDevour.Data
+@using EngulfDevour.Client
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Web
 @attribute [AllowAnonymous]
-@inject IDbContextFactory<AppDbContext> DbFactory
+@attribute [ExcludeFromInteractiveRouting]
 
-<PageTitle>@(post?.Title ?? "Blog Post")</PageTitle>
-<p><a href="blog">Back to blog</a></p>
-
-@if (loading)
-{
-    <p>Loading post...</p>
-}
-else if (post is null)
-{
-    <h1>Post not found</h1>
-}
-else
-{
-    <article>
-        <h1>@post.Title</h1>
-        <p>@post.PublishedOn.ToString("MMM d, yyyy")</p>
-        <div style="white-space: pre-wrap;">@post.Body</div>
-    </article>
-}
+<PageTitle>Blog Post</PageTitle>
+<BlogDetailView Id="@Id" @rendermode="new InteractiveWebAssemblyRenderMode(prerender: true)" />
 
 @code {
     [Parameter] public int Id { get; set; }
-
-    private BlogPost? post;
-    private bool loading = true;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        loading = true;
-        var requestedId = Id;
-        await using var db = await DbFactory.CreateDbContextAsync();
-        var result = await db.BlogPosts.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.Id == requestedId);
-
-        if (Id == requestedId)
-        {
-            post = result;
-            loading = false;
-        }
-    }
 }

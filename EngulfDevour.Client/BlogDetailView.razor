@@ -1,0 +1,76 @@
+@using EngulfDevour.Contracts
+@using Microsoft.AspNetCore.Components
+@inject EngulfDevour.Client.Program7Client Api
+
+<p><a href="blog">Back to blog</a></p>
+
+@if (loading)
+{
+    <p role="status">Loading post...</p>
+}
+else if (failed)
+{
+    <p role="alert">Couldn’t load the post. Please refresh and try again.</p>
+}
+else if (post is null)
+{
+    <h1>Post not found</h1>
+}
+else
+{
+    <article>
+        <h1>@post.Title</h1>
+        <p>@post.PublishedOn.ToString("MMM d, yyyy")</p>
+        <div style="white-space: pre-wrap;">@post.Body</div>
+    </article>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private BlogDetail? post;
+    private int? requestedId;
+    private int requestVersion;
+    private bool loading = true;
+    private bool failed;
+
+    protected override void OnParametersSet()
+    {
+        if (requestedId != Id)
+        {
+            loading = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender && requestedId == Id)
+        {
+            return;
+        }
+
+        var id = Id;
+        requestedId = id;
+        var version = ++requestVersion;
+        BlogDetail? result = null;
+        var requestFailed = false;
+
+        try
+        {
+            result = await Api.GetPostAsync(id);
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+            or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            requestFailed = true;
+        }
+
+        if (version == requestVersion && id == Id)
+        {
+            post = result;
+            failed = requestFailed;
+            loading = false;
+            StateHasChanged();
+        }
+    }
+}

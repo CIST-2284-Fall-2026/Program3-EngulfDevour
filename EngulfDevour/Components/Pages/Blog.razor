@@ -1,43 +1,9 @@
 ﻿@page "/blog"
-@using EngulfDevour.Data
+@using EngulfDevour.Client
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Web
 @attribute [AllowAnonymous]
-@inject IDbContextFactory<AppDbContext> DbFactory
+@attribute [ExcludeFromInteractiveRouting]
 
 <PageTitle>Blog</PageTitle>
-<h1>Blog</h1>
-
-@if (posts is null)
-{
-    <p>Loading posts...</p>
-}
-else if (posts.Count == 0)
-{
-    <p>No posts have been published yet.</p>
-}
-else
-{
-    <ul>
-        @foreach (var post in posts)
-        {
-            <li>
-                <a href="@($"blog/{post.Id}")">@post.Title</a>
-                <span>(@post.PublishedOn.ToString("MMM d, yyyy"))</span>
-            </li>
-        }
-    </ul>
-}
-
-@code {
-    private List<BlogPost>? posts;
-
-    protected override async Task OnInitializedAsync()
-    {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        posts = await db.BlogPosts.AsNoTracking()
-            .OrderByDescending(p => p.PublishedOn)
-            .ThenByDescending(p => p.Id)
-            .ToListAsync();
-    }
-}
+<BlogListView @rendermode="new InteractiveWebAssemblyRenderMode(prerender: true)" />
